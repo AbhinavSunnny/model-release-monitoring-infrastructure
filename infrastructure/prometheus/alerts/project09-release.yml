@@ -1,0 +1,52 @@
+groups:
+  - name: project09-model-release
+    interval: 15s
+    rules:
+      - alert: Project09CandidateInferenceErrorRate
+        expr: |
+          (
+            sum(rate(mre_release_inference_errors_total{cohort="candidate"}[5m]))
+            /
+            clamp_min(sum(rate(mre_release_requests_total{cohort="candidate"}[5m])), 0.001)
+          ) > 0.02
+          and
+          sum(rate(mre_release_requests_total{cohort="candidate"}[5m])) > 0.01
+        for: 2m
+        labels:
+          severity: warning
+          project: project09
+        annotations:
+          summary: "Candidate model inference error rate is elevated"
+          description: "Candidate inference errors exceed 2% of candidate requests. Review stable-versus-candidate metrics and pause or roll back if required."
+
+      - alert: Project09CandidateLatencyRegression
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum by (le) (rate(mre_release_prediction_latency_seconds_bucket{cohort="candidate"}[5m]))
+          )
+          >
+          1.5 *
+          histogram_quantile(
+            0.95,
+            sum by (le) (rate(mre_release_prediction_latency_seconds_bucket{cohort="stable"}[5m]))
+          )
+          and
+          sum(rate(mre_release_requests_total{cohort="candidate"}[5m])) > 0.01
+        for: 5m
+        labels:
+          severity: warning
+          project: project09
+        annotations:
+          summary: "Candidate model p95 latency is materially higher"
+          description: "Candidate p95 latency is more than 50% above stable for at least five minutes. Review the release before increasing traffic or promoting."
+
+      - alert: Project09ReleaseRollbackOccurred
+        expr: increase(mre_release_rollbacks_total[5m]) > 0
+        for: 0m
+        labels:
+          severity: warning
+          project: project09
+        annotations:
+          summary: "A model release rollback occurred"
+          description: "A rollback event was recorded. Review the release audit history and incident evidence."

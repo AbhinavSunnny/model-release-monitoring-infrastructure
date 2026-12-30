@@ -1,0 +1,66 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Virtual environment
+venv/
+.venv/
+
+# Environment / secrets
+.env
+
+# macOS
+.DS_Store
+
+# MLflow local tracking store and file backend (runtime artifacts)
+ml/tracking/mlflow.db
+mlruns/
+
+# Serialized model artifacts (regenerable via the training scripts)
+ml/artifacts/
+
+# Prediction log (append-only SQLite, runtime artifact)
+ml/prediction_log/
+
+
+# Project 09 generated release exports, candidate artifacts and evaluation output.
+ml/release_artifacts/
+ml/release_candidates/
+ml/evaluation/releases/
+
+# Project 09 MLflow file artifacts and local implementation-overlay backups.
+ml/tracking/artifacts/
+.project09_overlay_backups/
+
+# Local databases and experiment outputs
+mlflow.db
+*.db
+*.sqlite
+*.sqlite3
+mlruns/
+
+# Trained model binaries
+*.joblib
+*.pkl
+*.pth
+*.pt
+
+# Local configuration and secrets
+.env.*
+!.env.example
+
+# Generated files and backups
+.DS_Store
+*.log
+.coverage
+htmlcov/
+.project09_overlay_backups/
+
+# Local Grafana dashboard backups
+infrastructure/grafana/dashboards/*.backup-*.json
+
+# Downloaded and generated datasets
+ml/data/raw/*.csv
+ml/data/processed/*.csv

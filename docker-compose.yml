@@ -1,0 +1,56 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: model-release-monitoring-api:project09
+    ports:
+      - "127.0.0.1:8001:8000"
+    environment:
+      APP_ENV: production
+      DEBUG: "false"
+      RELEASE_CONTROL_TOKEN: ${RELEASE_CONTROL_TOKEN:-}
+      RELEASE_MODEL_NAME: ${RELEASE_MODEL_NAME:-manufacturing-failure-primary}
+      RELEASE_MAX_CANARY_PERCENT: ${RELEASE_MAX_CANARY_PERCENT:-50}
+      RELEASE_MIN_CANARY_REQUESTS: ${RELEASE_MIN_CANARY_REQUESTS:-20}
+    volumes:
+      # Existing Project 06 model artifacts remain the default RF/XGB fallback.
+      - ./ml/artifacts:/app/ml/artifacts:ro
+      # Project 06 logs and Project 09 release state share the existing SQLite
+      # persistence directory. This is writable by the API container.
+      - ./ml/prediction_log:/app/ml/prediction_log
+      # MLflow DB is mounted so the existing readiness probe can report its
+      # state. The serving API does not import MLflow or load from this store.
+      - ./ml/tracking:/app/ml/tracking
+      # Exported, checksum-verified release artifacts are read-only at runtime.
+      - ./ml/release_artifacts:/app/ml/release_artifacts:ro
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    ports:
+      - "127.0.0.1:9092:9090"
+    volumes:
+      - ./infrastructure/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./infrastructure/prometheus/alerts:/etc/prometheus/alerts:ro
+      - prometheus-data:/prometheus
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:13.3.2
+    ports:
+      - "127.0.0.1:3002:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+    volumes:
+      - ./infrastructure/grafana/datasources:/etc/grafana/provisioning/datasources:ro
+      - ./infrastructure/grafana/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+
+volumes:
+  prometheus-data:
+  grafana-data:
